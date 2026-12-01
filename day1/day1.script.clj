@@ -2,7 +2,7 @@
 
 ;; DAY ONE
 (->> (slurp "input")
-     clojure.string/split-lines
+     str/split-lines
      frequencies
      (sort-by val >)
      (take 3)
@@ -10,12 +10,13 @@
      (apply *)
      println)
 
-;; DAY TWO
+ ; DAY TWO
 (->> (slurp "input")
-     clojure.string/split-lines
+     str/split-lines
      frequencies
-     (sort-by val )
+     (sort-by val)
      (take 3)
-     (map (comp parse-long first))
+     keys
+     (map parse-long)
      (apply *)
      println)
