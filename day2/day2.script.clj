@@ -21,7 +21,6 @@
 (defn steps
   [location target]
   (+ 1
-
      (mod (+ 6 (- (get location->number target)
                   (get location->number location)
                   1))
@@ -52,6 +51,8 @@
      (map #(apply steps %))
      (reduce +))
 
+;; DAY TWO
+
 (def order
   {\r 0
    \v 1
@@ -61,9 +62,35 @@
    \o 5})
 
 (->> "rybryb"
-     (sort-by order)
      (str "r")
-     clojure.string/trim
+     (sort-by order)
      (partition 2 1)
      (map #(apply steps %))
      (reduce +))
+
+(->> (slurp "input")
+     clojure.string/trim
+     (str "r")
+     (sort-by order)
+     (partition 2 1)
+     (map #(apply steps %))
+     (reduce +))
+
+(def raw    (slurp "input"))
+(def s      (str "r" (clojure.string/trim raw)))
+(def chars  (filter order s))
+(def sorted (sort-by order chars))
+(def pairs  (partition 2 1 sorted))
+
+(count chars)
+(count pairs)
+sorted
+pairs
+
+(distinct pairs)
+
+(map #(apply steps %) pairs)
+
+(steps \r \r)
+(steps \r \v)
+(steps \v \g)
