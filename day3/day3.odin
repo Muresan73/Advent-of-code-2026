@@ -23,14 +23,8 @@ load_grid :: proc(path: string) -> (grid: [][]u8, ok: bool) {
 
 main :: proc() {
 
-	// create the allocator
 	tracker: mem.Tracking_Allocator
-
-	// initialize the allocator to wrap around the default allocator in context
 	mem.tracking_allocator_init(&tracker, context.allocator)
-
-	// convert the tracking allocator to the allocator interface and make it the
-	// default allocator
 	context.allocator = mem.tracking_allocator(&tracker)
 
 	defer {
@@ -73,17 +67,26 @@ main :: proc() {
 		x:      int,
 		y:      int,
 		window: int,
+		offset: int,
 	}
 
 	iter_window :: proc(state: ^Gen_comb) -> ([4][2]int, bool) {
-		a: [2]int = {state.x, state.y}
-		b: [2]int = {state.x + state.window, state.y}
-		c: [2]int = {state.x, state.y + state.window}
-		d: [2]int = {state.x + state.window, state.y + state.window}
+		a: [2]int = {state.x, state.y + state.offset}
+		b: [2]int = {state.x + state.window - state.offset, state.y}
+		c: [2]int = {state.x + state.offset, state.y + state.window}
+		d: [2]int = {state.x + state.window, state.y + state.window - state.offset}
+
+		if state.offset >= state.window - 1 {
+			state.offset = 0
+		} else {
+
+			state.offset += 1
+			return {a, b, c, d}, true
+		}
 
 		state.y += 1
 
-		if d.y + 1 >= state.size {
+		if state.y + state.window >= state.size {
 			state.x += 1
 			state.y = 0
 		}
@@ -103,8 +106,6 @@ main :: proc() {
 
 	it := Gen_comb {
 		size   = len(mtx),
-		x      = 0,
-		y      = 0,
 		window = 1,
 	}
 	acc := 0
