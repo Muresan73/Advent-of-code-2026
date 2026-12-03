@@ -1,6 +1,7 @@
 package aoc
 
 import "core:fmt"
+import "core:mem"
 import "core:os"
 import "core:strings"
 
@@ -21,9 +22,51 @@ load_grid :: proc(path: string) -> (grid: [][]u8, ok: bool) {
 }
 
 main :: proc() {
-	mtx, ok := load_grid("input")
-	defer delete(mtx)
 
+	// create the allocator
+	tracker: mem.Tracking_Allocator
+
+	// initialize the allocator to wrap around the default allocator in context
+	mem.tracking_allocator_init(&tracker, context.allocator)
+
+	// convert the tracking allocator to the allocator interface and make it the
+	// default allocator
+	context.allocator = mem.tracking_allocator(&tracker)
+
+	defer {
+		fmt.eprintf("Tracking allocator results:\n")
+		if len(tracker.allocation_map) > 0 {
+			for _, leak in tracker.allocation_map {
+				fmt.eprintf("%v leaked %m\n", leak.location, leak.size)
+			}
+		} else {
+			fmt.eprintf("No leaks!\n")
+		}
+
+		fmt.eprintf("Tracking allocator bad frees:\n")
+		if len(tracker.bad_free_array) > 0 {
+			for b in tracker.bad_free_array {
+				fmt.eprintf("Bad free at: %v\n", b.location)
+			}
+		} else {
+			fmt.eprintf("No bad frees!\n")
+		}
+		fmt.printf(
+			"peak: %v MiB, total allocated: %v MiB, allocs: %v\n",
+			f64(tracker.peak_memory_allocated) / 1048576,
+			f64(tracker.total_memory_allocated) / 1048576,
+			tracker.total_allocation_count,
+		)
+
+		mem.tracking_allocator_destroy(&tracker)
+	}
+
+
+	mtx, ok := load_grid("input")
+	defer {
+		for row in mtx do delete(row)
+		delete(mtx)
+	}
 
 	Gen_comb :: struct {
 		size:   int,
